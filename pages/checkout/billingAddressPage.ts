@@ -43,10 +43,12 @@ export class BillingAddressPage {
   }
 
   async fillBillingInfo(info?: BillingInfo | null): Promise<void> {
-    info ??= this.createBillingInfo();
-    await this.countryField.selectOption(info.country);
-    await this.postalCodeField.fill(info.postalCode);
-    await this.houseNumberField.fill(info.houseNumber);
+    const address = info ?? this.createBillingInfo();
+    await this.countryField.selectOption(address.country);
+    await this.postalCodeField.fill(address.postalCode);
+    await this.houseNumberField.fill(address.houseNumber);
+    // Let ToolShop's postcode lookup supply the default street, city and state.
+    if (!info) return;
     await this.streetField.fill(info.street);
     await this.cityField.fill(info.city);
     await this.stateField.fill(info.state);
