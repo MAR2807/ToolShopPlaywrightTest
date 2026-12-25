@@ -67,7 +67,32 @@ async function waitFor(label, check, seconds) {
   }
 }
 
+function engineReady() {
+  const result = spawnSync('docker', ['info'], { stdio: 'ignore', timeout: 5000 });
+  if (result.error?.code === 'ENOENT') {
+    throw new Error('Docker CLI not found. Install Docker Desktop and reopen your terminal or orchestrator.');
+  }
+  return result.status === 0;
+}
+
+async function ensureDocker() {
+  if (engineReady()) return;
+
+  console.log('Docker engine unavailable. Starting Docker Desktop...');
+  const start = spawnSync('docker', ['desktop', 'start', '--detach'], {
+    stdio: 'inherit', timeout: 30000,
+  });
+  if (start.status !== 0 && !engineReady()) {
+    throw new Error('Could not start Docker Desktop automatically. Start Docker manually or update Docker Desktop and retry.');
+  }
+  await waitFor('Docker engine', () => {
+    if (!engineReady()) throw new Error('Check Docker Desktop and your Docker connection.');
+    return 'ready';
+  }, 120);
+}
+
 async function main() {
+  await ensureDocker();
   const up = spawnSync('docker', ['compose', 'up', '-d'], { cwd, stdio: 'inherit' });
   if (up.error) throw up.error;
   if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');

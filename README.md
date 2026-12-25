@@ -4,7 +4,7 @@ Run the commands below from the test suite root. To start ToolShop and run tests
 
 ## First-time setup
 
-Install Node.js with npm, Docker with Compose, and Python 3 with Tkinter for the GUI. Start Docker Desktop or your Docker engine. The startup script expects the ToolShop app at `../toolShopApp/practice-software-testing` relative to this repository.
+Install Node.js with npm, Docker with Compose, and Python 3 with Tkinter for the GUI. Complete Docker Desktop's first-time setup. The startup script expects the ToolShop app at `../toolShopApp/practice-software-testing` relative to this repository.
 
 ```sh
 npm ci
@@ -19,7 +19,9 @@ If you don't have a `.env` file, copy `.env.example` to `.env`. Set `BASE_URL=ht
 npm run docker:up
 ```
 
-This runs `docker compose up -d` in the app directory, then checks the following services in order. It retries while services start.
+The script checks `docker info` first. If the engine is unavailable, it runs `docker desktop start --detach` and waits up to two minutes for the engine. If your installation lacks this command, start Docker manually before running the script.
+
+Once Docker is ready, the script runs `docker compose up -d` in the app directory, then checks the following services in order. It retries while services start.
 
 | Service | What must be ready | Retry window |
 | --- | --- | --- |
