@@ -48,10 +48,12 @@ Click a test to select it. Click more rows to add tests, or click a selected row
 | Action | What happens |
 | --- | --- |
 | **Start Docker** | Runs `npm run docker:up` with all checks, without launching tests. |
+| **Stop Docker** | Runs `npm run docker:stop` to stop only the ToolShop Compose services. Containers and volumes are kept. Docker Desktop stays running. |
 | **Preview tests** | Lists matching tests without starting Docker or executing tests. |
+| **Debug test** | Select exactly one test to enable this button. It runs Playwright with `--debug=inspector` and respects **Start Docker before tests**. The browser opens even when **Show browser** is unchecked. Use **Step over** or **Resume** in Playwright Inspector to advance. |
 | **Run tests** with **Start Docker before tests** checked (default) | Runs `npm run docker:up` and starts Playwright only if every check passes. Leave this checked to verify an already running stack. |
 | **Run tests** with the checkbox cleared | Skips both Compose and the checks. Playwright runs immediately against the configured site. |
-| **Stop** | Cancels the current command. Containers already running in the background stay up. |
+| **Cancel task** | Cancels the active command. To stop ToolShop during a test run, cancel the run first, then click **Stop Docker**. |
 
 The GUI log shows command output and errors. After a test run, use `npx playwright show-report` to open the HTML report.
 

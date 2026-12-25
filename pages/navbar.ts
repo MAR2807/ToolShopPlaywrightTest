@@ -9,15 +9,17 @@ export class Navbar {
   navLanguageSelect: Locator;
   navLanguageDropDown: Locator;
   navMenu: Locator;
+  navCart: Locator;
 
   constructor(page: Page) {
-    this.navHome = page.getByTestId('[data-test="nav-home"]');
-    this.navCategories = page.getByTestId('[data-test="nav-categories"]');
-    this.navContact = page.getByTestId('[data-test="nav-contact"]');
-    this.navSignIn = page.getByTestId('[data-test="nav-sign-in"]');
-    this.navLanguageSelect = page.getByTestId('[data-test="language-select"]');
+    this.navHome = page.getByTestId('nav-home');
+    this.navCategories = page.getByTestId('nav-categories');
+    this.navContact = page.getByTestId('nav-contact');
+    this.navSignIn = page.getByTestId('nav-sign-in');
+    this.navLanguageSelect = page.getByTestId('language-select');
     this.navLanguageDropDown = page.getByRole('menu', { name: 'Select language' });
     this.navMenu = page.locator('[data-test="nav-menu"]');
+    this.navCart = page.getByTestId('nav-cart');
 
   }
 

@@ -24,6 +24,11 @@ import { AccountPage } from '../pages/accountPage';
 import { Navbar } from '../pages/navbar';
 import { CatalogPage } from '../pages/catalogPage'
 import { ProductDetailPage } from '../pages/productDetailPage'
+import { BillingAddressPage } from '../pages/checkout/billingAddressPage';
+import { CartPage } from '../pages/cartPage';
+import { CheckoutPage } from '../pages/checkout/checkoutPage';
+import { PaymentPage } from '../pages/checkout/paymentPage';
+import { OrderConfirmationPage } from '../pages/checkout/orderConfirmationPage';
 
 
 // Type only: tells TypeScript which fixture names exist. No runtime effect.
@@ -33,6 +38,11 @@ type Pages = {
   navbar: Navbar;
   catalogPage: CatalogPage
   productDetailPage: ProductDetailPage;
+  billingAddressPage: BillingAddressPage;
+  cartPage: CartPage;
+  checkoutPage: CheckoutPage;
+  paymentPage: PaymentPage;
+  orderConfirmationPage: OrderConfirmationPage;
 };
 
 export const test = base.extend<Pages>({
@@ -55,6 +65,21 @@ export const test = base.extend<Pages>({
   },
   productDetailPage: async ({ page }, use) => {
     await use(new ProductDetailPage(page));
+  },
+  billingAddressPage: async ({ page }, use) => {
+    await use(new BillingAddressPage(page));
+  },
+  cartPage: async ({ page }, use) => {
+    await use(new CartPage(page));
+  },
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
+  },
+  paymentPage: async ({ page }, use) => {
+    await use(new PaymentPage(page));
+  },
+  orderConfirmationPage: async ({ page }, use) => {
+    await use(new OrderConfirmationPage(page));
   },
 });
 

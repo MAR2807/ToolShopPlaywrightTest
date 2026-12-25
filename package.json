@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "docker:up": "node docker-up.js",
+    "docker:stop": "docker compose --project-directory ../toolShopApp/practice-software-testing stop",
     "orchestrator": "python orchestrator.py"
   },
   "keywords": [],

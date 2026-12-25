@@ -21,6 +21,11 @@ export default defineConfig({
       testMatch: 'catalog/**/*.spec.ts',
       use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
     },
+    {
+      name: 'checkout',
+      testMatch: 'checkout/**/*.spec.ts',
+      use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    },
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'admin',

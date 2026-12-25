@@ -70,6 +70,8 @@ class Launcher:
         ttk.Label(header, textvariable=self.summary).pack(side="left")
         clear = ttk.Button(header, text="Clear selection", command=self.clear_selection)
         clear.pack(side="right")
+        self.debug = ttk.Button(header, text="Debug test", command=lambda: self.start("debug"))
+        self.debug.pack(side="right", padx=8)
         pane = ttk.Frame(frame)
         pane.pack(fill="both", expand=True, pady=8)
         self.cases = tk.Listbox(pane, selectmode="multiple", exportselection=False,
@@ -91,12 +93,13 @@ class Launcher:
         actions = ttk.Frame(frame)
         actions.pack(fill="x", pady=14)
         self.controls = [auto, headed, self.suite, self.spec, refresh, clear]
-        for label, mode in [("Start Docker", "docker"), ("Preview tests", "preview"),
+        for label, mode in [("Start Docker", "docker"), ("Stop Docker", "docker-stop"),
+                            ("Preview tests", "preview"),
                             ("Run tests", "run")]:
             button = ttk.Button(actions, text=label, command=lambda m=mode: self.start(m))
             button.pack(side="left", padx=(0, 8))
             self.controls.append(button)
-        self.stop = ttk.Button(actions, text="Stop", command=self.cancel.set, state="disabled")
+        self.stop = ttk.Button(actions, text="Cancel task", command=self.cancel.set, state="disabled")
         self.stop.pack(side="left")
         self.log = ScrolledText(frame, bg="#122134", fg="#e3eef9", font=("Consolas", 10),
                                 height=10, wrap="word", state="disabled", padx=10, pady=10)
@@ -136,6 +139,7 @@ class Launcher:
 
     def update_count(self, event=None):
         count = len(self.cases.curselection())
+        self.debug.state(["!disabled" if count == 1 and not self.worker else "disabled"])
         self.summary.set(f"{count} selected of {len(self.visible)}" if count else
                          f"All {len(self.visible)} tests in scope   ›   Click to select one or more")
 
@@ -144,7 +148,12 @@ class Launcher:
             return
         selected = [self.visible[i] for i in self.cases.curselection()]
         command = test_command(self.suite.get(), self.spec.get(), self.headed.get(), mode == "preview")
-        docker = mode == "docker" or (mode == "run" and self.auto.get())
+        if mode == "debug":
+            if len(selected) != 1:
+                return
+            command.append("--debug=inspector")
+        docker = mode == "docker" or (mode in ("run", "debug") and self.auto.get())
+        self.debug.state(["disabled"])
         self.cancel.clear()
         for widget in self.controls:
             widget.state(["disabled"])
@@ -169,6 +178,10 @@ class Launcher:
                 self.events.put(("tests", (tests, set(selected))))
                 result = f"Found {len(tests)} tests"
                 return
+            if mode == "docker-stop":
+                self.execute([shutil.which("npm") or "npm", "run", "docker:stop"])
+                result = "ToolShop containers stopped"
+                return
             if docker:
                 self.execute([shutil.which("npm") or "npm", "run", "docker:up"])
                 result = "ToolShop is ready"
@@ -186,7 +199,7 @@ class Launcher:
         except Exception as exc:
             result = f"Failed — {exc}"
         finally:
-            self.events.put(("done", "Stopped" if self.cancel.is_set() else result))
+            self.events.put(("done", "Task cancelled" if self.cancel.is_set() else result))
 
     def execute(self, args, capture=None):
         if self.cancel.is_set():
@@ -251,6 +264,7 @@ class Launcher:
                     for button in self.controls[-2:]:
                         button.state(["disabled"])
                 self.stop.state(["disabled"])
+                self.update_count()
                 message += "\n"
             self.log.insert("end", message)
             self.log.see("end")

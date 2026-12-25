@@ -1,0 +1,6 @@
+// test('A products API 500 response displays an error')
+// test('An empty products response displays an empty catalog')
+// test('A loading indicator appears while products are loading')
+// test('Products remain available when categories fail to load')
+// test('Products remain available when brands fail to load')
+// test('A failed product image displays a fallback')
