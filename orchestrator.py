@@ -6,6 +6,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import tkinter as tk
@@ -48,8 +49,12 @@ class Launcher:
         self.status = tk.StringVar(value="Ready")
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="ToolShop   /   Test runner",
-                  font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        title = ttk.Frame(frame)
+        title.pack(fill="x")
+        ttk.Label(title, text="ToolShop   /   Test runner",
+                  font=("Segoe UI", 17, "bold")).pack(side="left")
+        restart = ttk.Button(title, text="Restart GUI", command=self.restart)
+        restart.pack(side="right")
         row = ttk.Frame(frame)
         row.pack(fill="x", pady=14)
         self.tests = []
@@ -92,8 +97,9 @@ class Launcher:
             widget.pack(side="left", padx=(0, 20))
         actions = ttk.Frame(frame)
         actions.pack(fill="x", pady=14)
-        self.controls = [auto, headed, self.suite, self.spec, refresh, clear]
+        self.controls = [auto, headed, self.suite, self.spec, refresh, clear, restart]
         for label, mode in [("Start Docker", "docker"), ("Stop Docker", "docker-stop"),
+                            ("Open Codegen", "codegen"),
                             ("Preview tests", "preview"),
                             ("Run tests", "run")]:
             button = ttk.Button(actions, text=label, command=lambda m=mode: self.start(m))
@@ -152,7 +158,7 @@ class Launcher:
             if len(selected) != 1:
                 return
             command.append("--debug=inspector")
-        docker = mode == "docker" or (mode in ("run", "debug") and self.auto.get())
+        docker = mode == "docker" or (mode in ("run", "debug", "codegen") and self.auto.get())
         self.debug.state(["disabled"])
         self.cancel.clear()
         for widget in self.controls:
@@ -185,6 +191,10 @@ class Launcher:
             if docker:
                 self.execute([shutil.which("npm") or "npm", "run", "docker:up"])
                 result = "ToolShop is ready"
+            if mode == "codegen":
+                self.execute(["node", "codegen.js"])
+                result = "Codegen closed"
+                return
             if mode != "docker":
                 if selected:
                     with TemporaryDirectory() as folder:
@@ -273,6 +283,16 @@ class Launcher:
             self.root.destroy()
         else:
             self.root.after(60, self.poll)
+
+    def restart(self):
+        if self.worker or self.closing:
+            return
+        try:
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve())], cwd=ROOT)
+        except OSError as exc:
+            self.status.set(f"Restart failed — {exc}")
+            return
+        self.root.destroy()
 
     def close(self):
         self.closing = True

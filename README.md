@@ -50,6 +50,8 @@ Click a test to select it. Click more rows to add tests, or click a selected row
 | Action | What happens |
 | --- | --- |
 | **Start Docker** | Runs `npm run docker:up` with all checks, without launching tests. |
+| **Open Codegen** | Opens Playwright’s recorder at `BASE_URL` (default `http://localhost:4200`). It respects **Start Docker before tests** and ignores test selections. Copy the generated code before closing the recorder. |
+| **Restart GUI** | Reopens the launcher with default settings and refreshes the test list. Available when idle. Docker containers keep running. |
 | **Stop Docker** | Runs `npm run docker:stop` to stop only the ToolShop Compose services. Containers and volumes are kept. Docker Desktop stays running. |
 | **Preview tests** | Lists matching tests without starting Docker or executing tests. |
 | **Debug test** | Select exactly one test to enable this button. It runs Playwright with `--debug=inspector` and respects **Start Docker before tests**. The browser opens even when **Show browser** is unchecked. Use **Step over** or **Resume** in Playwright Inspector to advance. |
