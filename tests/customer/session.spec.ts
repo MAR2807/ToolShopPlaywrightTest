@@ -2,8 +2,8 @@ import { test, expect } from '../../fixtures';
 import { requireEnv } from '../support/env';
 
 test('customer session is reused without logging in again', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByTestId('nav-sign-in')).toBeHidden();
+  await page.goto('/account');
+  await expect(page.getByTestId('page-title')).toHaveText('My account');
 });
 
 test.describe('customer login', () => {

@@ -3,8 +3,8 @@ import { LoginPage } from '../pages/loginPage';
 import { requireEnv } from './support/env';
 
 const users = [
-  { role: 'admin', emailVar: 'ADMIN_EMAIL', passwordVar: 'ADMIN_PASSWORD' },
-  { role: 'customer', emailVar: 'CUSTOMER_EMAIL', passwordVar: 'CUSTOMER_PASSWORD' },
+  { role: 'admin', emailVar: 'ADMIN_EMAIL', passwordVar: 'ADMIN_PASSWORD', title: 'Sales over the years' },
+  { role: 'customer', emailVar: 'CUSTOMER_EMAIL', passwordVar: 'CUSTOMER_PASSWORD', title: 'My account' },
 ] as const;
 
 for (const user of users) {
@@ -17,9 +17,7 @@ for (const user of users) {
       password: requireEnv(user.passwordVar),
     });
 
-    // Logged in once the sign-in link is gone from the nav.
-    await expect(page.getByTestId('nav-sign-in')).toBeHidden();
-
-    // await page.context().storageState({ path: `playwright/.auth/${user.role}.json` });
+    await expect(page.getByTestId('page-title')).toHaveText(user.title);
+    await page.context().storageState({ path: `playwright/.auth/${user.role}.json` });
   });
 }
