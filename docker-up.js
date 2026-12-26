@@ -92,10 +92,12 @@ async function ensureDocker() {
 }
 
 async function main() {
-  await ensureDocker();
-  const up = spawnSync('docker', ['compose', 'up', '-d'], { cwd, stdio: 'inherit' });
-  if (up.error) throw up.error;
-  if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');
+  if (!process.argv.includes('--check-only')) {
+    await ensureDocker();
+    const up = spawnSync('docker', ['compose', 'up', '-d'], { cwd, stdio: 'inherit' });
+    if (up.error) throw up.error;
+    if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');
+  }
   await waitFor('MariaDB', checkDatabase, 30);
   await waitFor('Laravel API (localhost:8091/products)', () => checkUrl('http://localhost:8091/products', true), 60);
   await waitFor('Website (localhost:4200)', () => checkUrl('http://localhost:4200'), 300);

@@ -1,27 +1,105 @@
 name: Playwright Tests
+
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   test:
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: suite
+    env:
+      SPRINT: sprint5
+      DISABLE_LOGGING: "true"
+      COMPOSE_FILE: docker-compose.yml
+      TOOLSHOP: toolShopApp/practice-software-testing
+
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - uses: actions/checkout@v4
+        with:
+          path: suite
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: suite/package-lock.json
+
+      - name: Install and type-check the suite
+        run: |
+          npm ci
+          npx tsc --noEmit
+
+      - name: Check out the tested ToolShop version
+        uses: actions/checkout@v4
+        with:
+          repository: testsmith-io/practice-software-testing
+          ref: ae7caecb811dd8952c09d997e69be7cb946ecd44
+          path: ${{ env.TOOLSHOP }}
+          persist-credentials: false
+
+      - name: Start ToolShop and install API dependencies
+        working-directory: ${{ env.TOOLSHOP }}
+        run: |
+          docker compose up -d mariadb laravel-api web angular-ui
+          docker compose exec -T -u root laravel-api composer install --no-dev --no-interaction --optimize-autoloader --ignore-platform-req=ext-ffi
+          docker compose exec -T -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
+
+      - name: Prepare the runner's database
+        working-directory: ${{ env.TOOLSHOP }}
+        run: |
+          for attempt in {1..60}; do
+            if docker compose exec -T mariadb mysql -uuser -proot toolshop -e 'SELECT 1' >/dev/null 2>&1; then
+              docker compose exec -T laravel-api php artisan migrate --seed --force
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::MariaDB did not accept a query within two minutes"
+          exit 1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify database, API and website readiness
+        run: node docker-up.js --check-only
+
+      - name: Run the full Playwright suite
+        # Public demo accounts created by ToolShop's UserSeeder on this runner.
+        env:
+          BASE_URL: http://localhost:4200
+          ADMIN_EMAIL: admin@practicesoftwaretesting.com
+          ADMIN_PASSWORD: welcome01
+          CUSTOMER_EMAIL: customer@practicesoftwaretesting.com
+          CUSTOMER_PASSWORD: welcome01
+          INVALID_CUSTOMER_A_EMAIL: customer@practicesoftwaretesting.com
+          INVALID_CUSTOMER_A_PASSWORD: intentionally-wrong
+          INVALID_CUSTOMER_B_EMAIL: unknown@example.com
+          INVALID_CUSTOMER_B_PASSWORD: intentionally-wrong
+        run: npx playwright test
+
+      - name: Show container diagnostics on failure
+        if: failure() && hashFiles('toolShopApp/practice-software-testing/docker-compose.yml') != ''
+        working-directory: ${{ env.TOOLSHOP }}
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=60 angular-ui laravel-api web mariadb
+
+      - name: Save the Playwright HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: suite/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -2,6 +2,14 @@
 
 Run the commands below from the test suite root. To start ToolShop and run tests in one step, open the GUI with `npm run orchestrator`, leave **Start Docker before tests** checked, and click **Run tests**.
 
+## GitHub Actions
+
+The [Playwright Tests workflow](.github/workflows/playwright.yml) runs on pushes and pull requests targeting `main` or `master`. To start it manually, open **Actions → Playwright Tests → Run workflow**.
+
+Each run checks out a pinned ToolShop revision, starts the Sprint 5 services on Ubuntu, and seeds a fresh MariaDB database. It uses public demo accounts from that database. No repository secrets or local `.env` file are needed. The workflow type-checks the suite and runs all Playwright projects in Chromium with two workers.
+
+Open a run and download **playwright-report** under **Artifacts**. Extract it and open `index.html`. Reports are retained for 14 days. If startup fails before Playwright generates a report, check the failed step and container logs instead.
+
 ## First-time setup
 
 Install Node.js with npm, Docker with Compose, and Python 3 with Tkinter for the GUI. Complete Docker Desktop's first-time setup. The startup script expects the ToolShop app at `../toolShopApp/practice-software-testing` relative to this repository.
@@ -29,7 +37,7 @@ Once Docker is ready, the script runs `docker compose up -d` in the app director
 | Laravel API | [Products endpoint](http://localhost:8091/products) returns a nonempty product list. | 1 minute |
 | Website | [ToolShop](http://localhost:4200) serves the Angular app root. | 5 minutes |
 
-**If containers are already running**, Compose normally reuses them. It may recreate containers when their configuration or image changes. The checks run every time. They don't reset or seed the database, and they don't attempt a login.
+**If containers are already running**, use `node docker-up.js --check-only` to run just the readiness checks. This skips Docker startup and Compose changes. The checks don't reset or seed the database, and they don't attempt a login.
 
 Look for `ToolShop is ready` on success. A failed check prints `[FAILED]`, identifies the problem, and exits with a nonzero status. This command leaves the containers running and doesn't launch tests.
 
