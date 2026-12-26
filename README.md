@@ -1,27 +1,94 @@
 # ToolShop Playwright test suite
 
-Run the commands below from the test suite root. To start ToolShop and run tests in one step, open the GUI with `npm run orchestrator`, leave **Start Docker before tests** checked, and click **Run tests**.
+[![Playwright Tests](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/workflows/playwright.yml/badge.svg?branch=master)](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/workflows/playwright.yml)
 
-## GitHub Actions
+This TypeScript suite tests [Practice Software Testing's ToolShop](https://github.com/testsmith-io/practice-software-testing) in Chromium. It follows shoppers from product search through checkout and verifies that completed orders appear in invoice history.
 
-The [Playwright Tests workflow](.github/workflows/playwright.yml) runs on pushes and pull requests targeting `main` or `master`. To start it manually, open **Actions → Playwright Tests → Run workflow**.
+[View a passing run with all 49 checks](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51882848532) · [Run locally](#run-locally) · [Explore the tests](tests/) · [Use the desktop launcher](#run-tests-in-the-gui)
 
-Each run checks out a pinned ToolShop revision, starts the Sprint 5 services on Ubuntu, and seeds a fresh MariaDB database. It uses public demo accounts from that database. No repository secrets or local `.env` file are needed. The workflow type-checks the suite and runs all Playwright projects in Chromium with two workers.
+## What the suite checks
 
-Open a run and download **playwright-report** under **Artifacts**. Extract it and open `index.html`. Reports are retained for 14 days. If startup fails before Playwright generates a report, check the failed step and container logs instead.
+| Area | Checks | Examples |
+| --- | ---: | --- |
+| [Catalog](tests/catalog/) | 8 | Search, category, brand and price filters, sorting, pagination, product details |
+| [Login](tests/auth/login.spec.ts) | 6 | Customer and admin login, incorrect credentials, required fields, email format |
+| [Checkout](tests/checkout/) | 30 | Guest and signed-in purchases, cart changes, five payment methods, billing validation, recovery after failures |
+| [Customer](tests/customer/) and [admin](tests/admin/) | 3 | Role-specific access with saved sessions and a fresh customer login |
+| [Authentication setup](tests/auth.setup.ts) | 2 | Sign in and save separate browser states for the two roles |
 
-## First-time setup
+Playwright reports **47 tests and 2 setup checks**. The suite runs against a local Sprint 5 instance. Successful purchases create orders in that instance.
 
-Install Node.js with npm, Docker with Compose, and Python 3 with Tkinter for the GUI. Complete Docker Desktop's first-time setup. The startup script expects the ToolShop app at `../toolShopApp/practice-software-testing` relative to this repository.
+## Three tests worth reviewing
+
+- [Repeat purchase](tests/checkout/endToEnd.spec.ts) waits for the first cart to clear, buys a different product in the same session, and compares the two invoice numbers. This catches stale cart contents that a single purchase would miss.
+- [Payment validation](tests/checkout/payment.spec.ts) keeps the guest checkout journey constant and varies the payment method. Each valid case checks payment acceptance and invoice creation. Invalid cases check the field error and disabled payment button.
+- [Invoice recovery](tests/checkout/errorHandling.spec.ts) intercepts the invoice request to return an HTTP 500, verifies that the cart survives, then removes the interception and retries against the real API. The demo app shows no visible error for this failure. The test covers recovery, leaving that feedback gap documented as an observation.
+
+## How the suite is organized
+
+[Page objects](pages/) hold locators and reusable actions. [Playwright fixtures](fixtures/index.ts) create them per test. [Checkout fixtures](tests/checkout/checkoutFixtures.ts) let each scenario start at sign-in, billing, or payment through the UI. The specs keep the expected outcomes visible in the test code.
+
+The [Playwright configuration](playwright.config.ts) separates projects by feature and role. Admin and customer tests depend on authentication setup. Saved sessions stay in the Git-ignored directory `playwright/.auth/`. Login and checkout tests start with clean browser storage so they can exercise sign-in themselves.
+
+## Run locally
+
+Install Git, Node.js 24 with npm, and Docker with Compose. Start Docker Desktop or your Docker engine. Python 3 with Tkinter is optional for the desktop launcher.
+
+### 1. Get the suite and the demo app
+
+From a new parent directory, run the following commands. The two repositories are siblings because the Docker launcher looks for the app at `../toolShopApp/practice-software-testing`.
 
 ```sh
+git clone --branch master https://github.com/MAR2807/ToolShopPlaywrightTest.git
+git clone https://github.com/testsmith-io/practice-software-testing.git toolShopApp/practice-software-testing
+git -C toolShopApp/practice-software-testing checkout ae7caecb811dd8952c09d997e69be7cb946ecd44
+cd ToolShopPlaywrightTest
 npm ci
 npx playwright install chromium
 ```
 
-If you don't have a `.env` file, copy `.env.example` to `.env`. Set `BASE_URL=http://localhost:4200` and fill in the test account credentials. The startup checks always target the local ToolShop services, even if you change Playwright's `BASE_URL`.
+Copy [`.env.example`](.env.example) to `.env` if you do not already have one. The template uses the public demo accounts created by the Sprint 5 seeders and deliberately invalid inputs for negative tests. Keep personal credentials out of this file.
 
-## Start and check ToolShop
+```sh
+node -e "const fs = require('node:fs'); fs.copyFileSync('.env.example', '.env', fs.constants.COPYFILE_EXCL)"
+```
+
+### 2. Initialize a new demo database
+
+Run these commands from the suite root for a **new, empty** ToolShop installation. For an existing seeded installation, skip to step 3.
+
+```sh
+docker compose --project-directory ../toolShopApp/practice-software-testing up -d
+docker compose --project-directory ../toolShopApp/practice-software-testing wait composer
+docker compose --project-directory ../toolShopApp/practice-software-testing exec -T -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
+docker compose --project-directory ../toolShopApp/practice-software-testing exec laravel-api php artisan migrate --seed
+```
+
+The first startup builds containers and installs PHP and Angular dependencies. Wait for Composer to exit successfully before continuing. The ownership command lets Laravel write its logs and cache even when the Composer and API containers use different user IDs. Seeding creates demo records. It cannot restore data from an old volume.
+
+### 3. Run and inspect the tests
+
+```sh
+npm run docker:up
+npx playwright test --workers=2
+npx playwright show-report
+```
+
+| Task | Command |
+| --- | --- |
+| List discovered tests | `npx playwright test --list` |
+| Run checkout only | `npx playwright test --project=checkout` |
+| Watch the payment tests | `npx playwright test tests/checkout/payment.spec.ts --headed` |
+| Type-check the suite | `npx tsc --noEmit` |
+| Stop services and keep data | `npm run docker:stop` |
+
+## GitHub Actions
+
+The [workflow](.github/workflows/playwright.yml) runs on pushes and pull requests targeting `main` or `master`. Each Ubuntu runner checks out the pinned app revision, installs dependencies, checks MariaDB through Laravel, and seeds a fresh database. The suite runs with two workers after the API and website pass readiness checks. CI uses the public demo accounts and needs no repository secrets.
+
+Open [Playwright Tests](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/workflows/playwright.yml), select a run, and download **playwright-report** under **Artifacts**. Extract it and open `index.html`. GitHub keeps reports for 14 days. Playwright records a trace on the first retry. If startup fails before tests begin, inspect the failed step and container diagnostics.
+
+## Docker readiness checks
 
 ```sh
 npm run docker:up
@@ -29,7 +96,7 @@ npm run docker:up
 
 The script checks `docker info` first. If the engine is unavailable, it runs `docker desktop start --detach` and waits up to two minutes for the engine. If your installation lacks this command, start Docker manually before running the script.
 
-Once Docker is ready, the script runs `docker compose up -d` in the app directory, then checks the following services in order. It retries while services start.
+Once PHP dependencies are installed, the launcher starts MariaDB, Laravel, the web server and Angular. This avoids restarting the one-time Composer installer during tests. It retries the following checks while services start.
 
 | Service | What must be ready | Retry window |
 | --- | --- | --- |

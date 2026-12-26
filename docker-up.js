@@ -1,5 +1,6 @@
 ﻿const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+const { existsSync } = require('node:fs');
 const { setTimeout: sleep } = require('node:timers/promises');
 
 const cwd = path.resolve(__dirname, '../toolShopApp/practice-software-testing');
@@ -94,7 +95,11 @@ async function ensureDocker() {
 async function main() {
   if (!process.argv.includes('--check-only')) {
     await ensureDocker();
-    const up = spawnSync('docker', ['compose', 'up', '-d'], { cwd, stdio: 'inherit' });
+    // Re-running the one-shot installer can change ownership of active Laravel logs.
+    const services = existsSync(path.join(cwd, 'sprint5/API/vendor/autoload.php'))
+      ? ['mariadb', 'laravel-api', 'web', 'angular-ui']
+      : [];
+    const up = spawnSync('docker', ['compose', 'up', '-d', ...services], { cwd, stdio: 'inherit' });
     if (up.error) throw up.error;
     if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');
   }
