@@ -58,15 +58,25 @@ jobs:
       - name: Prepare the runner's database
         working-directory: ${{ env.TOOLSHOP }}
         run: |
-          for attempt in {1..60}; do
-            if docker compose exec -T mariadb mysql -uuser -proot toolshop -e 'SELECT 1' >/dev/null 2>&1; then
-              docker compose exec -T laravel-api php artisan migrate --seed --force
-              exit 0
+          deadline=$((SECONDS + 120))
+          until docker compose exec -T laravel-api php -r '
+            require "vendor/autoload.php";
+            $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            try {
+                $app["db"]->connection()->select("SELECT 1");
+            } catch (Throwable $e) {
+                fwrite(STDERR, "Laravel database connection failed (code ".$e->getCode().").\n");
+                exit(1);
+            }
+          '; do
+            if (( SECONDS >= deadline )); then
+              echo "::error::Laravel could not query MariaDB within two minutes"
+              exit 1
             fi
             sleep 2
           done
-          echo "::error::MariaDB did not accept a query within two minutes"
-          exit 1
+          docker compose exec -T laravel-api php artisan migrate --seed --force
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
