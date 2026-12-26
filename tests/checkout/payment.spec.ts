@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures';
+import { test, expect } from './checkoutFixtures';
 import type { Payment } from '../../pages/checkout/paymentPage';
 
 const bank = { method: 'bank-transfer', bank: 'Test Bank', holder: 'Alex Smith', account: '123456789' } as const;
@@ -35,21 +35,8 @@ const invalidPayments = [
 ];
 
 test.describe('Guest payments', { tag: '@guest' }, () => {
-  test.beforeEach(async ({
-    page, catalogPage, productDetailPage, navbar, cartPage, checkoutPage, billingAddressPage,
-  }) => {
-    await page.goto('/');
-    await catalogPage.clickItemByName('Combination Pliers');
-    await productDetailPage.addToCart.click();
-    await navbar.navCart.click();
-    await cartPage.proceedButton.click();
-    await checkoutPage.continueAsGuest('guest@example.com', 'Alex', 'Smith');
-    await billingAddressPage.fillBillingInfo();
-    await billingAddressPage.proceedButton.click();
-  });
-
   for (const payment of validPayments) {
-    test(`Guest receives an invoice using ${payment.method}`, async ({ paymentPage }) => {
+    test(`Guest receives an invoice using ${payment.method}`, async ({ guestPayment: paymentPage }) => {
       await test.step('Check payment details', async () => {
         await paymentPage.fillPaymentDetails(payment);
         await paymentPage.finishButton.click();
@@ -65,7 +52,7 @@ test.describe('Guest payments', { tag: '@guest' }, () => {
   }
 
   for (const { title, payment, error } of invalidPayments) {
-    test(`${title} blocks payment`, async ({ paymentPage }) => {
+    test(`${title} blocks payment`, async ({ guestPayment: paymentPage }) => {
       await paymentPage.fillPaymentDetails(payment);
       await expect(paymentPage.validationError).toHaveText(error);
       await expect(paymentPage.finishButton).toBeDisabled();

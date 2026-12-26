@@ -46,13 +46,14 @@ const test = base.extend<{ order: OrderFlow }>({
 
       await test.step('Enter the billing address and proceed to payment', async () => {
         await expect(billingAddressPage.pageTitle).toBeVisible();
-        if (mode !== 'guest') {
-          // The saved customer address loads asynchronously and can overwrite new input.
-          await expect(billingAddressPage.streetField).not.toHaveValue('');
-          await billingAddressPage.cityField.clear();
-        }
-        await billingAddressPage.fillBillingInfo();
-        await expect(billingAddressPage.cityField).not.toHaveValue('');
+        // A late account response can reset the form while the postcode lookup runs.
+        const address = billingAddressPage.createBillingInfo();
+        await expect(async () => {
+          await billingAddressPage.fillBillingInfo();
+          await expect(billingAddressPage.proceedButton).toBeEnabled({ timeout: 2000 });
+          await expect(billingAddressPage.postalCodeField).toHaveValue(address.postalCode);
+          await expect(billingAddressPage.houseNumberField).toHaveValue(address.houseNumber);
+        }).toPass({ timeout: 8000 });
         await billingAddressPage.proceedButton.click();
       });
 
