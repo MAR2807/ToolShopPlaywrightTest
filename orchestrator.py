@@ -177,7 +177,7 @@ class Launcher:
                 tests = []
                 for line in lines:
                     match = re.fullmatch(r"\[(.+?)\] › (.+?):\d+:\d+ › (.+)", line.strip())
-                    if match and match[1] != "setup":
+                    if match and match[1] not in {"setup", "preflight"}:
                         tests.append(match.groups())
                 if not tests:
                     raise RuntimeError("No runnable tests discovered")

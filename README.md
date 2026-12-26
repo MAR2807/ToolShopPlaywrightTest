@@ -2,7 +2,7 @@
 
 [![Playwright Tests](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/workflows/playwright.yml/badge.svg?branch=master)](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/workflows/playwright.yml)
 
-This TypeScript suite tests [Practice Software Testing's ToolShop](https://github.com/testsmith-io/practice-software-testing) in Chromium. It follows shoppers from product search through checkout and verifies that completed orders appear in invoice history.
+This TypeScript suite tests [Practice Software Testing's ToolShop](https://github.com/testsmith-io/practice-software-testing) through Chromium and direct HTTP requests. It follows shoppers from product search through checkout and verifies that completed orders appear in invoice history.
 
 [View a previous passing CI run (49 checks)](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51882848532) · [Run locally](#run-locally) · [Explore the tests](tests/) · [Use the desktop launcher](#run-tests-in-the-gui)
 
@@ -10,13 +10,19 @@ This TypeScript suite tests [Practice Software Testing's ToolShop](https://githu
 
 | Area | Checks | Examples |
 | --- | ---: | --- |
+| [API](tests/api/) | 8 | Product search and details, combined filters, cart persistence and quantity limits, gift card validation |
 | [Catalog](tests/catalog/) | 13 | Search, combined category and price filters, sorting, pagination, product details, failed requests and recovery |
 | [Login](tests/auth/login.spec.ts) | 6 | Customer and admin login, incorrect credentials, required fields, email format |
 | [Checkout](tests/checkout/) | 30 | Guest and signed-in purchases, cart changes, five payment methods, billing validation, recovery after failures |
 | [Customer](tests/customer/) and [admin](tests/admin/) | 3 | Role-specific access with saved sessions and a fresh customer login |
 | [Authentication setup](tests/auth.setup.ts) | 2 | Sign in and save separate browser states for the two roles |
+| [API preflight](tests/preflight/products.spec.ts) | 1 | Confirm that Laravel can read a known seeded product and its category |
 
-Playwright reports **52 tests and 2 setup checks**. The suite runs against a local Sprint 5 instance. Successful purchases create orders in that instance.
+Playwright reports **60 tests and 3 setup checks**. The suite runs against a local Sprint 5 instance. Successful purchases create orders in that instance.
+
+Before browser tests, Playwright runs one read-only API preflight per invocation. It searches for Combination Pliers in the Pliers category. An unreachable API or missing seed record stops dependent browser projects. This spot check does not verify every table or seed the database. The Docker checks below also verify required tables and user and product counts.
+
+The [API project](tests/api/) uses Playwright's request fixture without launching a browser. It targets `API_BASE_URL` (default `http://localhost:8091`) independently of the website's `BASE_URL`. Each cart test creates and deletes its own cart. Payment checks validate input without creating orders.
 
 ## Three tests worth reviewing
 
@@ -77,6 +83,8 @@ npx playwright show-report
 | Task | Command |
 | --- | --- |
 | List discovered tests | `npx playwright test --list` |
+| Check API connectivity and seed data only | `npx playwright test --project=preflight` |
+| Run direct API checks only | `npx playwright test --project=api` |
 | Run checkout only | `npx playwright test --project=checkout` |
 | Watch the payment tests | `npx playwright test tests/checkout/payment.spec.ts --headed` |
 | Type-check the suite | `npx tsc --noEmit` |
@@ -131,7 +139,7 @@ Click a test to select it. Click more rows to add tests, or click a selected row
 | **Preview tests** | Lists matching tests without starting Docker or executing tests. |
 | **Debug test** | Select exactly one test to enable this button. It runs Playwright with `--debug=inspector` and respects **Start Docker before tests**. The browser opens even when **Show browser** is unchecked. Use **Step over** or **Resume** in Playwright Inspector to advance. |
 | **Run tests** with **Start Docker before tests** checked (default) | Runs `npm run docker:up` and starts Playwright only if every check passes. Leave this checked to verify an already running stack. |
-| **Run tests** with the checkbox cleared | Skips both Compose and the checks. Playwright runs immediately against the configured site. |
+| **Run tests** with the checkbox cleared | Skips Docker startup and Docker checks. Browser projects still run the API preflight. Set both `BASE_URL` and `API_BASE_URL` for the same environment. |
 | **Cancel task** | Cancels the active command. To stop ToolShop during a test run, cancel the run first, then click **Stop Docker**. |
 
 The GUI log shows command output and errors. After a test run, use `npx playwright show-report` to open the HTML report.
