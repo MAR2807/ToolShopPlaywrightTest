@@ -37,39 +37,17 @@ test('Selecting a brand filters the catalog', async ({ catalogPage }) => {
 });
 
 test('Price range filters out products below the selected minimum', async ({ catalogPage }) => {
-  // Arrange
   await expect(catalogPage.productPrices.first()).toBeVisible();
-  const initialPrices = await catalogPage.productPrices.allTextContents();
-  const initialMinValue = await catalogPage.minPriceSlider.getAttribute('aria-valuenow');
-  if (initialMinValue === null) {
-    throw new Error('Price slider minimum value was not available');
-  }
+  const initial = await catalogPage.productPrices.allTextContents();
+  expect(initial.some(price => Number(price.replace('$', '')) < 21)).toBe(true);
 
-  // Act
-  for (let step = 0; step < 14; step++) {
-    await catalogPage.minPriceSlider.press('ArrowRight');
-  }
+  await catalogPage.minPriceSlider.press('PageUp');
+  await expect(catalogPage.minPriceSlider).toHaveAttribute('aria-valuenow', '21');
 
-  const minValue = await catalogPage.minPriceSlider.getAttribute('aria-valuenow');
-  if (minValue === null) {
-    throw new Error('Updated price slider minimum value was not available');
-  }
-  const minPrice = Number(minValue);
-
-  // Assert
-  expect(minPrice).toBeGreaterThan(Number(initialMinValue));
   await expect.poll(async () => {
-    const displayedPrices = await catalogPage.productPrices.allTextContents();
-    return displayedPrices.length > 0
-      && displayedPrices.every((price) => Number(price.replace('$', '')) >= minPrice);
+    const prices = await catalogPage.productPrices.allTextContents();
+    return prices.length > 0 && prices.every(price => Number(price.replace('$', '')) >= 21);
   }).toBe(true);
-
-  const prices = await catalogPage.productPrices.allTextContents();
-  expect(prices.length).toBeGreaterThan(0);
-  expect(prices).not.toEqual(initialPrices);
-  for (const price of prices) {
-    expect(Number(price.replace('$', ''))).toBeGreaterThanOrEqual(minPrice);
-  }
 });
 
 // test('Deselecting a category restores the catalog')

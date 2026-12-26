@@ -4,19 +4,19 @@
 
 This TypeScript suite tests [Practice Software Testing's ToolShop](https://github.com/testsmith-io/practice-software-testing) in Chromium. It follows shoppers from product search through checkout and verifies that completed orders appear in invoice history.
 
-[View a passing run with all 49 checks](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51882848532) · [Run locally](#run-locally) · [Explore the tests](tests/) · [Use the desktop launcher](#run-tests-in-the-gui)
+[View a previous passing CI run (49 checks)](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51882848532) · [Run locally](#run-locally) · [Explore the tests](tests/) · [Use the desktop launcher](#run-tests-in-the-gui)
 
 ## What the suite checks
 
 | Area | Checks | Examples |
 | --- | ---: | --- |
-| [Catalog](tests/catalog/) | 8 | Search, category, brand and price filters, sorting, pagination, product details |
+| [Catalog](tests/catalog/) | 13 | Search, combined category and price filters, sorting, pagination, product details, failed requests and recovery |
 | [Login](tests/auth/login.spec.ts) | 6 | Customer and admin login, incorrect credentials, required fields, email format |
 | [Checkout](tests/checkout/) | 30 | Guest and signed-in purchases, cart changes, five payment methods, billing validation, recovery after failures |
 | [Customer](tests/customer/) and [admin](tests/admin/) | 3 | Role-specific access with saved sessions and a fresh customer login |
 | [Authentication setup](tests/auth.setup.ts) | 2 | Sign in and save separate browser states for the two roles |
 
-Playwright reports **47 tests and 2 setup checks**. The suite runs against a local Sprint 5 instance. Successful purchases create orders in that instance.
+Playwright reports **52 tests and 2 setup checks**. The suite runs against a local Sprint 5 instance. Successful purchases create orders in that instance.
 
 ## Three tests worth reviewing
 
