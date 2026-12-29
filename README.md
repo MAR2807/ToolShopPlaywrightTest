@@ -4,7 +4,27 @@
 
 This TypeScript suite tests [Practice Software Testing's ToolShop](https://github.com/testsmith-io/practice-software-testing) through Chromium and direct HTTP requests. It follows shoppers from product search through checkout and verifies that completed orders appear in invoice history.
 
-[View a previous passing CI run (49 checks)](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51882848532) · [Run locally](#run-locally) · [Explore the tests](tests/) · [Use the desktop launcher](#run-tests-in-the-gui)
+[View all 63 passing checks](https://github.com/MAR2807/ToolShopPlaywrightTest/actions/runs/51887038767) · [First-time setup](#run-locally) · [Explore the tests](tests/) · [Orchestrator controls](#orchestrator-controls)
+
+## Run a test with the desktop orchestrator
+
+Use the [orchestrator](orchestrator.py) to select tests, start ToolShop, and follow the results in a live log. You can also watch Chromium run the test.
+
+**First visit?** Complete the [one-time setup](#run-locally), including database seeding. The GUI requires Python 3 with Tkinter and the `python` command on your PATH.
+
+**Already set up, even after a reboot?** From the test suite folder, run just this command.
+
+```sh
+npm run orchestrator
+```
+
+1. Leave **Start Docker before tests** checked. Select **catalog** under **Suite** and **search.spec.ts** under **Spec**.
+2. Select **Searching filters the catalog results** and check **Show browser** to watch Chromium.
+3. Click **Run tests**. Watch the log for the database, Laravel API, and website checks, followed by the Playwright results.
+
+Opening the GUI discovers tests. Clicking **Run tests** starts Docker Desktop if needed, brings up ToolShop, and waits for the services to respond. You do not need to start Laravel separately. A normal reboot keeps the existing database. If the database is empty, the launcher stops and [reports the setup issue](#troubleshoot-an-empty-database) without reseeding it.
+
+For the full suite, choose **All suites**, click **Clear selection**, then **Run tests**. Use **Preview tests** to check the selection without starting Docker.
 
 ## What the suite checks
 
@@ -64,6 +84,7 @@ node -e "const fs = require('node:fs'); fs.copyFileSync('.env.example', '.env', 
 Run these commands from the suite root for a **new, empty** ToolShop installation. For an existing seeded installation, skip to step 3.
 
 ```sh
+docker compose --project-directory ../toolShopApp/practice-software-testing up -d phpmyadmin
 docker compose --project-directory ../toolShopApp/practice-software-testing up -d
 docker compose --project-directory ../toolShopApp/practice-software-testing wait composer
 docker compose --project-directory ../toolShopApp/practice-software-testing exec -T -u root laravel-api chown -R www-data:www-data storage bootstrap/cache
@@ -72,7 +93,9 @@ docker compose --project-directory ../toolShopApp/practice-software-testing exec
 
 The first startup builds containers and installs PHP and Angular dependencies. Wait for Composer to exit successfully before continuing. The ownership command lets Laravel write its logs and cache even when the Composer and API containers use different user IDs. Seeding creates demo records. It cannot restore data from an old volume.
 
-### 3. Run and inspect the tests
+### 3. Launch the orchestrator or run from the terminal
+
+For the [guided GUI walkthrough](#run-a-test-with-the-desktop-orchestrator), run `npm run orchestrator` from the suite root. To run the full suite directly from the terminal, use these commands.
 
 ```sh
 npm run docker:up
@@ -104,7 +127,7 @@ npm run docker:up
 
 The script checks `docker info` first. If the engine is unavailable, it runs `docker desktop start --detach` and waits up to two minutes for the engine. If your installation lacks this command, start Docker manually before running the script.
 
-Once PHP dependencies are installed, the launcher starts MariaDB, Laravel, the web server and Angular. This avoids restarting the one-time Composer installer during tests. It retries the following checks while services start.
+The local Nginx configuration needs phpMyAdmin to be running when the web server starts. The launcher starts phpMyAdmin first when the Compose configuration includes it. It then brings up MariaDB, Laravel, the web server and Angular without rerunning Composer if PHP dependencies are already installed. It retries the following checks while services start.
 
 | Service | What must be ready | Retry window |
 | --- | --- | --- |
@@ -116,13 +139,9 @@ Once PHP dependencies are installed, the launcher starts MariaDB, Laravel, the w
 
 Look for `ToolShop is ready` on success. A failed check prints `[FAILED]`, identifies the problem, and exits with a nonzero status. This command leaves the containers running and doesn't launch tests.
 
-## Run tests in the GUI
+## Orchestrator controls
 
-```sh
-npm run orchestrator
-```
-
-Opening the GUI alone doesn't start Docker. Choose **All suites** for the full run or select a **Suite** to enable the **Spec** dropdown. For example, choose **checkout** and **endToEnd.spec.ts**. Check **Show browser** to watch Chromium during the run.
+Choose a **Suite** to enable the **Spec** dropdown. For example, choose **checkout** and **endToEnd.spec.ts**. Check **Show browser** to watch Chromium during the run.
 
 The GUI discovers tests when it opens. After saving changes, click **Refresh tests** to find new tests and remove deleted ones without restarting the GUI or starting Docker. Matching selections are kept.
 

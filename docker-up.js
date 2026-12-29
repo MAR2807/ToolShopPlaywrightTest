@@ -92,16 +92,28 @@ async function ensureDocker() {
   }, 120);
 }
 
+function startServices(services) {
+  const up = spawnSync('docker', ['compose', 'up', '-d', ...services], { cwd, stdio: 'inherit' });
+  if (up.error) throw up.error;
+  if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');
+}
+
 async function main() {
   if (!process.argv.includes('--check-only')) {
     await ensureDocker();
+    const config = spawnSync('docker', ['compose', 'config', '--services'], { cwd, encoding: 'utf8' });
+    if (config.error) throw config.error;
+    if (config.status !== 0) throw new Error('Could not read Compose services: ' + config.stderr.trim());
+    // The development Nginx config resolves phpMyAdmin at startup, but Compose
+    // only declares Laravel as a dependency of web. Start the upstream first.
+    if (config.stdout.split(/\s+/).includes('phpmyadmin')) {
+      startServices(['phpmyadmin']);
+    }
     // Re-running the one-shot installer can change ownership of active Laravel logs.
     const services = existsSync(path.join(cwd, 'sprint5/API/vendor/autoload.php'))
       ? ['mariadb', 'laravel-api', 'web', 'angular-ui']
       : [];
-    const up = spawnSync('docker', ['compose', 'up', '-d', ...services], { cwd, stdio: 'inherit' });
-    if (up.error) throw up.error;
-    if (up.status !== 0) throw new Error('Docker Compose startup failed. Check Docker Desktop and the output above.');
+    startServices(services);
   }
   await waitFor('MariaDB', checkDatabase, 30);
   await waitFor('Laravel API (localhost:8091/products)', () => checkUrl('http://localhost:8091/products', true), 60);
